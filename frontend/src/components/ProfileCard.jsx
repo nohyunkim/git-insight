@@ -1,6 +1,7 @@
 ﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ActivityChart, LanguageChart } from './InsightCharts'
 import { buildCoverageNote, buildEventWindowLabel } from '../utils/eventWindow'
+import { exportCardAsPdf } from '../utils/pdfExport'
 
 const KAKAO_JAVASCRIPT_KEY = (
   import.meta.env.VITE_KAKAO_JAVASCRIPT_KEY ??
@@ -195,38 +196,6 @@ async function exportCardAsPng(node, username, summary) {
   link.click()
 }
 
-async function exportCardAsPdf(node, username, summary) {
-  const [{ toPng }, { jsPDF }] = await Promise.all([
-    import('html-to-image'),
-    import('jspdf'),
-  ])
-  const exportHeight = node.scrollHeight - (node.querySelector('[data-export-exclude]')?.offsetHeight ?? 0)
-  const dataUrl = await toPng(node, {
-    cacheBust: true,
-    pixelRatio: 2,
-    height: exportHeight,
-    backgroundColor: '#ffffff',
-    filter: (element) => !element?.dataset?.exportExclude,
-  })
-
-  const image = new Image()
-  image.src = dataUrl
-
-  await new Promise((resolve, reject) => {
-    image.onload = resolve
-    image.onerror = reject
-  })
-
-  const pdf = new jsPDF({
-    orientation: image.width > image.height ? 'landscape' : 'portrait',
-    unit: 'px',
-    format: [image.width + 32, image.height + 32],
-  })
-
-  pdf.addImage(dataUrl, 'PNG', 16, 16, image.width, image.height)
-  pdf.save(buildExportFileName(username, summary, 'pdf'))
-}
-
 function buildInterpretationNotes(summaryLabel) {
   return [
     {
@@ -311,7 +280,7 @@ function ProfileCard({
     : feedbackLoading || userData.feedback_pending
       ? '저장 준비 중'
       : canSave
-        ? '저장'
+        ? '기록 저장'
         : '로그인 후 저장'
 
   const handleKakaoShare = useCallback(() => {
@@ -493,7 +462,7 @@ function ProfileCard({
     setActionMessage('')
 
     try {
-      await exportCardAsPdf(exportTargetRef.current, username, summary)
+      await exportCardAsPdf(exportTargetRef.current, buildExportFileName(username, summary, 'pdf'))
       setActionMessage('PDF를 저장했어요.')
     } catch {
       setActionMessage('PDF 저장에 실패했어요. 다시 시도해주세요.')
@@ -599,7 +568,7 @@ function ProfileCard({
         <div className="result-actions-copy">
           <p className="result-actions-label">공유/저장</p>
           <p className="result-actions-hint">
-            현재 선택한 아이디와 기간 기준 결과를 저장하거나 링크로 공유할 수 있어요.
+            현재 선택한 아이디와 기간 기준 결과를 기록으로 저장하거나 링크·파일로 공유할 수 있어요.
           </p>
         </div>
 
@@ -642,7 +611,7 @@ function ProfileCard({
               <span className="result-menu-icon">
                 <ExportIcon />
               </span>
-              <span>저장하기</span>
+              <span>파일로 내보내기</span>
             </button>
           </div>
 

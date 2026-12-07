@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 
 function SearchForm({
   variant = 'landing',
@@ -12,7 +12,11 @@ function SearchForm({
 }) {
   const [isPeriodOpen, setIsPeriodOpen] = useState(false)
   const periodMenuRef = useRef(null)
+  const periodTriggerRef = useRef(null)
+  const periodOptionRefs = useRef([])
+  const pendingFocusIndexRef = useRef(null)
   const inputRef = useRef(null)
+  const periodListId = useId()
 
   useEffect(() => {
     const handlePointerDown = (event) => {
@@ -27,6 +31,54 @@ function SearchForm({
 
   const selectedPeriod = periods.find((period) => period.days === selectedDays) ?? periods[0]
   const isCompact = variant === 'compact'
+
+  useEffect(() => {
+    if (!isPeriodOpen) return
+    const selectedIndex = periods.findIndex((period) => period.days === selectedDays)
+    const focusIndex = pendingFocusIndexRef.current ?? Math.max(0, selectedIndex)
+    pendingFocusIndexRef.current = null
+    periodOptionRefs.current[focusIndex]?.focus()
+  }, [isPeriodOpen, periods, selectedDays])
+
+  const closePeriodMenu = (restoreFocus = false) => {
+    setIsPeriodOpen(false)
+    if (restoreFocus) periodTriggerRef.current?.focus()
+  }
+
+  const selectPeriod = (days) => {
+    onPeriodChange(days)
+    closePeriodMenu(true)
+  }
+
+  const handlePeriodTriggerKeyDown = (event) => {
+    if (event.key === 'Escape' && isPeriodOpen) {
+      event.preventDefault()
+      closePeriodMenu(true)
+    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault()
+      const selectedIndex = Math.max(0, periods.findIndex((period) => period.days === selectedDays))
+      pendingFocusIndexRef.current =
+        (selectedIndex + (event.key === 'ArrowDown' ? 1 : periods.length - 1)) % periods.length
+      setIsPeriodOpen(true)
+    }
+  }
+
+  const handlePeriodOptionKeyDown = (event, index, days) => {
+    if (event.key === 'Escape') {
+      event.preventDefault()
+      closePeriodMenu(true)
+    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault()
+      const nextIndex = (index + (event.key === 'ArrowDown' ? 1 : periods.length - 1)) % periods.length
+      periodOptionRefs.current[nextIndex]?.focus()
+    } else if (event.key === 'Home' || event.key === 'End') {
+      event.preventDefault()
+      periodOptionRefs.current[event.key === 'Home' ? 0 : periods.length - 1]?.focus()
+    } else if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault()
+      selectPeriod(days)
+    }
+  }
 
   const submitSearch = () => {
     if (!username.trim()) inputRef.current?.focus()
@@ -67,13 +119,18 @@ function SearchForm({
         </div>
 
         <div className="search-actions">
-          <div className="period-menu" ref={periodMenuRef}>
+          <div className="period-menu" ref={periodMenuRef} onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget)) closePeriodMenu()
+          }}>
             <button
+              ref={periodTriggerRef}
               type="button"
               className={`period-trigger${isPeriodOpen ? ' is-open' : ''}`}
               onClick={() => setIsPeriodOpen((current) => !current)}
+              onKeyDown={handlePeriodTriggerKeyDown}
               aria-haspopup="listbox"
               aria-expanded={isPeriodOpen}
+              aria-controls={periodListId}
             >
               <span className="period-trigger-label">기간</span>
               <span className="period-trigger-value">{selectedPeriod.label}</span>
@@ -83,21 +140,21 @@ function SearchForm({
             </button>
 
             {isPeriodOpen ? (
-              <div className="period-dropdown" role="listbox" aria-label="조회 기간 선택">
-                {periods.map((period) => {
+              <div id={periodListId} className="period-dropdown" role="listbox" aria-label="조회 기간 선택">
+                {periods.map((period, index) => {
                   const isActive = period.days === selectedDays
 
                   return (
                     <button
+                      ref={(element) => { periodOptionRefs.current[index] = element }}
                       key={period.days}
                       type="button"
                       className={`period-option${isActive ? ' is-active' : ''}`}
-                      onClick={() => {
-                        onPeriodChange(period.days)
-                        setIsPeriodOpen(false)
-                      }}
+                      onClick={() => selectPeriod(period.days)}
+                      onKeyDown={(event) => handlePeriodOptionKeyDown(event, index, period.days)}
                       role="option"
                       aria-selected={isActive}
+                      tabIndex={-1}
                     >
                       <span>{period.label}</span>
                       {isActive ? (

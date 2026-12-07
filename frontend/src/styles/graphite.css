@@ -1,7 +1,7 @@
 :root{--charcoal:#202833;--charcoal-2:#2b3742;--page:#f3f5f6;--surface:#fff;--ink:#202833;--muted:#64748b;--line:#e2e8f0;--teal:#0f9488;--teal-dark:#08756d;--teal-soft:#e7f5f2;--amber:#e4a14d;--amber-soft:#fff4e4;--radius:12px}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
-body{margin:0;min-width:320px;background:var(--page);color:var(--ink)}
+body{margin:0;background:var(--page);color:var(--ink)}
 button,input{font:inherit}
 button{cursor:pointer}
 button:disabled{cursor:not-allowed;opacity:.55}
@@ -185,6 +185,10 @@ button.workspace-nav-item:hover,a.workspace-nav-item:hover{background:#32414b;co
 .empty-kicker{color:var(--teal-dark);font-size:.74rem;font-weight:650}
 .profile-card-wrap{display:grid;gap:22px}
 .profile-card{padding:0;background:#fff;border:1px solid #d9e2e3;border-radius:10px;overflow:hidden}
+.pdf-export-stage{position:fixed;left:-10000px;top:0;width:720px;pointer-events:none}
+.pdf-export-group{width:720px;margin:0 0 8px}
+.pdf-export-group .detail-grid{grid-template-columns:1fr}
+.pdf-export-group .detail-card-language{border-left:0}
 .result-page-heading{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:28px 32px 17px}
 .result-page-heading .profile-kicker{margin:0;color:var(--teal-dark);font-size:.72rem;font-weight:650}
 .result-heading-window{padding:6px 9px;border:1px solid #d4e6e1;border-radius:5px;color:var(--teal-dark);background:#f5faf8;font-size:.72rem}
@@ -557,3 +561,11 @@ button.workspace-nav-item:hover,a.workspace-nav-item:hover{background:#32414b;co
  .comparison-metrics{grid-template-columns:1fr}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+.pdf-export-group .result-page-heading{align-items:center;flex-direction:row}
+.pdf-export-group .profile-top{grid-template-columns:minmax(0,1fr) 270px}
+.pdf-export-group .result-section-heading{align-items:end;flex-direction:row}
+.pdf-export-group .metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.pdf-export-group .detail-card-language .chart-frame{grid-template-columns:minmax(140px,1fr) minmax(105px,.85fr)}
+.pdf-export-group .insight-points{grid-template-columns:repeat(3,minmax(0,1fr))}
+.pdf-export-group .pdf-insight-part .insight-points{grid-template-columns:1fr}
+.pdf-export-group .pdf-insight-part .insight-points>div{border-left:0;padding-left:0}

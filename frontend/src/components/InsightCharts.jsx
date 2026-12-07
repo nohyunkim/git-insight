@@ -46,7 +46,7 @@ function LanguageChart({ languages }) {
 
   return (
     <div className="chart-frame">
-      <div className="language-chart-plot"><ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
+      <div className="language-chart-plot"><ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0} initialDimension={{ width: 220, height: 205 }}>
         <PieChart>
           <Pie
             data={languages}
@@ -91,7 +91,7 @@ function ActivityChart({ events }) {
 
   return (
     <div className="chart-frame chart-frame-activity">
-      <ResponsiveContainer width="100%" height={260}>
+      <ResponsiveContainer width="100%" height={260} initialDimension={{ width: 400, height: 260 }}>
         <BarChart data={events} margin={{ top: 20, right: 8, left: -20, bottom: 8 }}>
           <CartesianGrid stroke="#e2e8f0" vertical={false} />
           <XAxis

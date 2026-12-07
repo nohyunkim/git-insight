@@ -37,13 +37,14 @@ function toUserFacingError(error, fallbackMessage, { analysis = false } = {}) {
   return userError
 }
 
-export async function fetchGitHubInsight(username, days) {
+export async function fetchGitHubInsight(username, days, { signal, timeout = ANALYSIS_TIMEOUT_MS } = {}) {
   try {
     const response = await axios.get(
       `${API_BASE_URL}/api/analyze/${encodeURIComponent(username)}`,
       {
         params: { days },
-        timeout: ANALYSIS_TIMEOUT_MS,
+        timeout,
+        signal,
       },
     )
 
