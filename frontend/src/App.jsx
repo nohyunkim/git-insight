@@ -257,6 +257,11 @@ function App() {
     [navigateToResult, performSearch, selectedDays, username],
   )
 
+  const handleUsernameChange = useCallback((value) => {
+    setUsername(value)
+    setError('')
+  }, [])
+
   const handleGoogleLogin = useCallback(async () => {
     setAuthActionLoading(true)
     setAuthMessage('')
@@ -514,28 +519,6 @@ function App() {
   }, [loadSavedResults, loadUserProfile])
 
   useEffect(() => {
-    if (!activePolicy) {
-      return undefined
-    }
-
-    const previousOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-
-    const handleKeyDown = (event) => {
-      if (event.key === 'Escape') {
-        setPolicyModalKey('')
-      }
-    }
-
-    window.addEventListener('keydown', handleKeyDown)
-
-    return () => {
-      document.body.style.overflow = previousOverflow
-      window.removeEventListener('keydown', handleKeyDown)
-    }
-  }, [activePolicy])
-
-  useEffect(() => {
     if (!AUTH_MESSAGE_AUTO_CLEAR_VALUES.has(authMessage)) {
       return undefined
     }
@@ -567,6 +550,24 @@ function App() {
     }
   }, [profileMessage])
 
+  const resultSearch = (
+    <SearchForm
+      variant="compact"
+      username={username}
+      loading={loading}
+      periods={PERIOD_OPTIONS}
+      selectedDays={selectedDays}
+      onUsernameChange={handleUsernameChange}
+      onPeriodChange={(days) => {
+        setSelectedDays(days)
+        if (route === 'result' && username.trim()) {
+          void handleSearch(days, { navigate: true, replace: true })
+        }
+      }}
+      onSearch={() => handleSearch(selectedDays, { navigate: true, replace: true })}
+    />
+  )
+
   return (
     <main
       className={`app-shell ${
@@ -579,6 +580,14 @@ function App() {
     >
       {route === 'landing' ? (
         <header className="app-topbar app-topbar-landing">
+          <button type="button" className="app-home-link" onClick={navigateToLanding}>
+            <span className="brand-symbol" aria-hidden="true">↗</span>
+            <span>Git Insight</span>
+          </button>
+          <nav className="topbar-nav" aria-label="주 메뉴">
+            <a href="#features">기능 소개</a>
+            <a href="#resources">가이드</a>
+          </nav>
           <div className="app-topbar-actions">
             {authMessage ? <p className="auth-status-message">{authMessage}</p> : null}
             <AuthMenu
@@ -594,9 +603,10 @@ function App() {
       ) : (
         <header className="app-topbar">
           <button type="button" className="app-home-link" onClick={navigateToLanding}>
-            <img src="/favicon-branchicorn.png" alt="Git Insight logo" />
+            <span className="brand-symbol" aria-hidden="true">↗</span>
             <span>Git Insight</span>
           </button>
+          <span className="workspace-label">{route === 'result' ? '분석 워크스페이스' : '내 워크스페이스'}</span>
 
           <div className="app-topbar-actions">
             {authMessage ? <p className="auth-status-message">{authMessage}</p> : null}
@@ -612,46 +622,40 @@ function App() {
         </header>
       )}
 
+      {route !== 'landing' ? (
+        <nav className="workspace-nav" aria-label="워크스페이스 메뉴">
+          <div className="workspace-nav-brand"><span className="brand-symbol" aria-hidden="true">⌁</span><span>Git Insight</span></div>
+          <p className="workspace-nav-label">워크스페이스</p>
+          {route === 'result' ? <span className="workspace-nav-item is-active" aria-current="page"><span aria-hidden="true">▦</span> 현재 분석</span> : null}
+          <button type="button" className="workspace-nav-item" onClick={navigateToLanding}><span aria-hidden="true">＋</span> 새 분석</button>
+          <button type="button" className={`workspace-nav-item${route === 'mypage' ? ' is-active' : ''}`} onClick={navigateToMyPage} aria-current={route === 'mypage' ? 'page' : undefined}>
+            <span aria-hidden="true">◷</span> 저장 기록
+          </button>
+          <div className="workspace-nav-divider" />
+          <a className="workspace-nav-item" href="/guide.html"><span aria-hidden="true">↗</span> 결과 해석 가이드</a>
+          <a className="workspace-nav-item" href="/faq.html"><span aria-hidden="true">?</span> 자주 묻는 질문</a>
+          <div className="workspace-nav-bottom"><button type="button" onClick={navigateToLanding}>← 새 분석 시작</button><span>공개 GitHub 데이터 분석</span></div>
+        </nav>
+      ) : null}
+
       {route === 'result' ? (
         <>
-          <section className="result-header-panel">
-            <SearchForm
-              variant="compact"
-              username={username}
-              loading={loading}
-              periods={PERIOD_OPTIONS}
-              selectedDays={selectedDays}
-              onUsernameChange={setUsername}
-              onPeriodChange={(days) => {
-                setSelectedDays(days)
-                if (route === 'result' && username.trim()) {
-                  void handleSearch(days, { navigate: true, replace: true })
-                }
-              }}
-              onSearch={() => handleSearch(selectedDays, { navigate: true, replace: true })}
-            />
-
-            {error ? <p className="status-message error-message">{error}</p> : null}
-          </section>
-
           <section className="content-panel">
             {userData ? (
               <ProfileCard
                 userData={userData}
+                toolbar={resultSearch}
                 feedbackLoading={feedbackLoading}
                 onSaveResult={handleSaveCurrentResult}
                 saveLoading={saveLoading}
                 canSave={Boolean(session)}
               />
             ) : (
-              <div className="empty-state result-empty-state">
-                <p className="empty-kicker">Result</p>
-                <h2>분석 결과를 준비하고 있습니다</h2>
-                <p>
-                  GitHub 아이디와 기간을 입력하면 요약, 언어 분포, 다음 액션까지
-                  바로 보여드립니다.
-                </p>
-              </div>
+              <>
+                <section className="result-header-panel"><div><p className="empty-kicker">분석</p><h1>GitHub 활동 분석</h1><p>사용자와 조회 기간을 선택하세요.</p></div>{resultSearch}</section>
+                {error ? <p className="status-message error-message" role="alert">{error}</p> : null}
+                <div className="empty-state result-empty-state"><span className="empty-state-mark" aria-hidden="true">⌁</span><h2>{loading ? '공개 활동을 불러오는 중입니다' : '분석할 사용자를 검색해 주세요'}</h2><p>공개 프로필, 이벤트, 저장소 언어와 다음에 살펴볼 작업을 한곳에서 확인할 수 있습니다.</p></div>
+              </>
             )}
           </section>
         </>
@@ -682,7 +686,7 @@ function App() {
           loading={loading}
           periods={PERIOD_OPTIONS}
           selectedDays={selectedDays}
-          onUsernameChange={setUsername}
+          onUsernameChange={handleUsernameChange}
           onPeriodChange={setSelectedDays}
           onSearch={() => handleSearch(selectedDays)}
           error={error}

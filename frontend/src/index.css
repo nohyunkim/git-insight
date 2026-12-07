@@ -1,14 +1,12 @@
 :root {
-  color-scheme: dark;
+  color-scheme: light;
   font-family:
     'Pretendard', 'Segoe UI', 'Noto Sans KR', -apple-system, BlinkMacSystemFont,
     sans-serif;
   line-height: 1.5;
   font-weight: 400;
-  color: #edf3fb;
-  background:
-    radial-gradient(circle at top, rgba(66, 94, 146, 0.38), transparent 28%),
-    linear-gradient(180deg, #111726, #151b2c 42%, #121827);
+  color: #202833;
+  background: #f3f5f6;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;

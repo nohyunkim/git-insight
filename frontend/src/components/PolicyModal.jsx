@@ -1,7 +1,9 @@
 import { useState } from 'react'
+import { useDialogFocus } from '../utils/useDialogFocus'
 
 export function PolicyModal({ policy, onClose }) {
   const [openIndex, setOpenIndex] = useState(0)
+  const dialogRef = useDialogFocus(Boolean(policy), onClose)
 
   if (!policy) {
     return null
@@ -17,7 +19,7 @@ export function PolicyModal({ policy, onClose }) {
         }
       }}
     >
-      <section className="policy-modal" role="dialog" aria-modal="true" aria-label={policy.title}>
+      <section className="policy-modal" role="dialog" aria-modal="true" aria-label={policy.title} ref={dialogRef} tabIndex={-1}>
         <div className="policy-modal-header">
           <h2>{policy.title}</h2>
           <button type="button" className="policy-modal-close" onClick={onClose} aria-label="닫기">

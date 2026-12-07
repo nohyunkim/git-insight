@@ -12,6 +12,7 @@ function SearchForm({
 }) {
   const [isPeriodOpen, setIsPeriodOpen] = useState(false)
   const periodMenuRef = useRef(null)
+  const inputRef = useRef(null)
 
   useEffect(() => {
     const handlePointerDown = (event) => {
@@ -27,9 +28,14 @@ function SearchForm({
   const selectedPeriod = periods.find((period) => period.days === selectedDays) ?? periods[0]
   const isCompact = variant === 'compact'
 
+  const submitSearch = () => {
+    if (!username.trim()) inputRef.current?.focus()
+    onSearch()
+  }
+
   const handleKeyDown = (event) => {
     if (event.key === 'Enter') {
-      onSearch()
+      submitSearch()
     }
   }
 
@@ -47,8 +53,10 @@ function SearchForm({
 
       <div className={`search-row ${isCompact ? 'search-row-compact' : ''}`}>
         <div className="input-wrapper">
+          <label className="sr-only" htmlFor="github-username">GitHub 사용자 아이디</label>
           <span className="input-prefix">github.com/</span>
           <input
+            ref={inputRef}
             id="github-username"
             type="text"
             value={username}
@@ -107,7 +115,7 @@ function SearchForm({
           <button
             type="button"
             className="search-submit-button"
-            onClick={onSearch}
+            onClick={submitSearch}
             disabled={loading}
             aria-busy={loading}
           >

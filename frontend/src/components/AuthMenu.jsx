@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useDialogFocus } from '../utils/useDialogFocus'
 
 function GoogleMark() {
   return (
@@ -82,6 +83,7 @@ function AuthMenu({
   const [open, setOpen] = useState(false)
   const [loginModalOpen, setLoginModalOpen] = useState(false)
   const menuRef = useRef(null)
+  const loginDialogRef = useDialogFocus(loginModalOpen, () => setLoginModalOpen(false))
 
   useEffect(() => {
     const handlePointerDown = (event) => {
@@ -93,28 +95,6 @@ function AuthMenu({
     window.addEventListener('pointerdown', handlePointerDown)
     return () => window.removeEventListener('pointerdown', handlePointerDown)
   }, [])
-
-  useEffect(() => {
-    if (!loginModalOpen) {
-      return undefined
-    }
-
-    const previousOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-
-    const handleKeyDown = (event) => {
-      if (event.key === 'Escape') {
-        setLoginModalOpen(false)
-      }
-    }
-
-    window.addEventListener('keydown', handleKeyDown)
-
-    return () => {
-      document.body.style.overflow = previousOverflow
-      window.removeEventListener('keydown', handleKeyDown)
-    }
-  }, [loginModalOpen])
 
   if (!session) {
     return (
@@ -139,7 +119,7 @@ function AuthMenu({
               }
             }}
           >
-            <section className="auth-modal" role="dialog" aria-modal="true" aria-label="로그인">
+            <section className="auth-modal" role="dialog" aria-modal="true" aria-label="로그인" ref={loginDialogRef} tabIndex={-1}>
               <div className="auth-modal-header">
                 <div>
                   <p className="auth-modal-kicker">Account</p>
