@@ -28,8 +28,9 @@ import {
   POLICY_MODAL_CONTENT,
   TRANSIENT_AUTH_MESSAGES,
 } from './constants/appContent'
-import { buildResultUrl, delay, readCurrentRoute, readSharedState } from './utils/appRoute'
-import { createSearchRequestTracker, shouldRetryAnalysisRequest } from './utils/searchRequest'
+import { buildResultUrl, readCurrentRoute, readSharedState } from './utils/appRoute'
+import { ANALYSIS_TOTAL_BUDGET_MS, runAnalysisWithBudget } from './utils/analysisRequest'
+import { createSearchRequestTracker } from './utils/searchRequest'
 import './App.css'
 
 const AUTH_MESSAGE_AUTO_CLEAR_VALUES = new Set([
@@ -44,6 +45,7 @@ function App() {
   const initialRouteRef = useRef(readCurrentRoute())
   const initialSearchDoneRef = useRef(false)
   const latestRequestRef = useRef(createSearchRequestTracker())
+  const analysisAbortRef = useRef(null)
 
   const [route, setRoute] = useState(readCurrentRoute())
   const [username, setUsername] = useState(initialState.username)
@@ -51,6 +53,8 @@ function App() {
   const [userData, setUserData] = useState(null)
   const [loading, setLoading] = useState(false)
   const [isExtendedWait, setIsExtendedWait] = useState(false)
+  const [retryPhase, setRetryPhase] = useState('')
+  const [remainingSeconds, setRemainingSeconds] = useState(null)
   const [feedbackLoading, setFeedbackLoading] = useState(false)
   const [error, setError] = useState('')
   const [policyModalKey, setPolicyModalKey] = useState('')
@@ -151,8 +155,14 @@ function App() {
 
   const performSearch = useCallback(async (targetUsername, targetDays) => {
     const requestId = latestRequestRef.current.start()
+    analysisAbortRef.current?.abort()
+    const analysisController = new AbortController()
+    analysisAbortRef.current = analysisController
+    const deadlineAt = Date.now() + ANALYSIS_TOTAL_BUDGET_MS
     setLoading(true)
     setIsExtendedWait(false)
+    setRetryPhase('')
+    setRemainingSeconds(Math.ceil(ANALYSIS_TOTAL_BUDGET_MS / 1000))
     setFeedbackLoading(false)
     setError('')
     const waitTimer = window.setTimeout(() => {
@@ -160,29 +170,31 @@ function App() {
         setIsExtendedWait(true)
       }
     }, 8000)
+    const remainingTimer = window.setInterval(() => {
+      if (latestRequestRef.current.isCurrent(requestId)) {
+        setRemainingSeconds(Math.max(0, Math.ceil((deadlineAt - Date.now()) / 1000)))
+      }
+    }, 1000)
 
     try {
-      let data
-
-      try {
-        data = await fetchGitHubInsight(targetUsername, targetDays)
-      } catch (firstError) {
-        if (!shouldRetryAnalysisRequest(firstError)) {
-          throw firstError
-        }
-
-        await delay(10000)
-        if (!latestRequestRef.current.isCurrent(requestId)) {
-          return
-        }
-        data = await fetchGitHubInsight(targetUsername, targetDays)
-      }
+      const data = await runAnalysisWithBudget(
+        ({ signal, timeout }) => fetchGitHubInsight(targetUsername, targetDays, { signal, timeout }),
+        {
+          signal: analysisController.signal,
+          onRetryState: ({ phase }) => {
+            if (latestRequestRef.current.isCurrent(requestId)) setRetryPhase(phase)
+          },
+        },
+      )
 
       if (!latestRequestRef.current.isCurrent(requestId)) {
         return
       }
 
       setUserData(data)
+      setLoading(false)
+      window.clearTimeout(waitTimer)
+      window.clearInterval(remainingTimer)
 
       if (!data.feedback_pending) {
         return
@@ -234,8 +246,12 @@ function App() {
       }
     } finally {
       window.clearTimeout(waitTimer)
+      window.clearInterval(remainingTimer)
+      if (analysisAbortRef.current === analysisController) analysisAbortRef.current = null
       if (latestRequestRef.current.isCurrent(requestId)) {
         setLoading(false)
+        setRetryPhase('')
+        setRemainingSeconds(null)
       }
     }
   }, [])
@@ -659,7 +675,7 @@ function App() {
               <>
                 <section className="result-header-panel"><div><p className="empty-kicker">분석</p><h1>GitHub 활동 분석</h1><p>사용자와 조회 기간을 선택하세요.</p></div>{resultSearch}</section>
                 {error ? <p className="status-message error-message" role="alert">{error}</p> : null}
-                <div className="empty-state result-empty-state" role={loading ? 'status' : undefined}><span className="empty-state-mark" aria-hidden="true">⌁</span><h2>{loading ? '공개 활동을 불러오는 중입니다' : '분석할 사용자를 검색해 주세요'}</h2><p>{loading && isExtendedWait ? '요청을 처리하는 데 시간이 더 걸리고 있습니다. 완료될 때까지 잠시 기다려 주세요.' : '공개 프로필, 이벤트, 저장소 언어와 다음에 살펴볼 작업을 한곳에서 확인할 수 있습니다.'}</p></div>
+                <div className="empty-state result-empty-state" role={loading ? 'status' : undefined}><span className="empty-state-mark" aria-hidden="true">⌁</span><h2>{loading ? '공개 활동을 불러오는 중입니다' : '분석할 사용자를 검색해 주세요'}</h2><p>{loading && retryPhase === 'waiting' ? `서버 응답이 불안정해 10초 뒤 한 번 더 시도합니다. 남은 시간 약 ${remainingSeconds}초.` : loading && retryPhase === 'retrying' ? `분석을 한 번 더 요청하고 있습니다. 남은 시간 약 ${remainingSeconds}초.` : loading && isExtendedWait ? `요청을 처리하는 데 시간이 더 걸리고 있습니다. 남은 시간 약 ${remainingSeconds}초.` : '공개 프로필, 이벤트, 저장소 언어와 다음에 살펴볼 작업을 한곳에서 확인할 수 있습니다.'}</p></div>
               </>
             )}
           </section>

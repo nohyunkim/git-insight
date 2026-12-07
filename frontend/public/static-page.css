@@ -1,5 +1,5 @@
 * { box-sizing:border-box; }
-body { margin:0; min-width:320px; font-family:'Pretendard','Segoe UI','Noto Sans KR',sans-serif; line-height:1.75; color:#202833; background:#f3f5f6; }
+body { margin:0; font-family:'Pretendard','Segoe UI','Noto Sans KR',sans-serif; line-height:1.75; color:#202833; background:#f3f5f6; }
 .page-shell { width:min(960px,calc(100% - 36px)); margin:0 auto 64px; }
 .brand-link { display:inline-flex; align-items:center; gap:10px; min-height:76px; margin-bottom:20px; color:#202833; text-decoration:none; font-size:1.1rem; font-weight:750; letter-spacing:-.03em; }
 .brand-link img { width:31px; height:31px; display:block; border-radius:8px; }

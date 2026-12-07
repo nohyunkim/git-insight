@@ -1,5 +1,7 @@
 # Git Insight
 
+**운영 사이트:** [git-insight.pages.dev](https://git-insight.pages.dev/)
+
 <div align="center">
 
 <img src="https://capsule-render.vercel.app/api?type=waving&color=0:1f6feb,100:16c47f&height=220&section=header&text=Git%20Insight&desc=Read%20Public%20GitHub%20Activity%20Like%20a%20Story&descAlignY=62&fontSize=42&fontColor=ffffff&descSize=18&animation=fadeIn&fontAlignY=38" />
@@ -32,7 +34,7 @@ GitHub 아이디와 기간만 입력하면 공개 프로필, 저장소, 이벤�
 
 ## What It Does
 
-- `7일`, `30일`, `90일`, `6개월`, `1년` 기준으로 공개 활동을 다시 집계합니다.
+- 조회 기간은 `7일`, `30일`, `90일`, `180일`, `365일` 중 선택합니다. GitHub 공개 이벤트의 실제 관측 범위는 최대 최근 30일이며, 기간이 더 길어도 이벤트·Push·활동 일수는 해당 관측 범위를 기준으로 표시합니다.
 - 이벤트 수, Push 수, 활동 일수, 언어 분포, 이벤트 유형을 대시보드로 보여줍니다.
 - 규칙 기반 인사이트를 먼저 제공하고, 선택적으로 AI 보강 피드백을 이어서 보여줍니다.
 - 결과 링크 복사, 이미지 저장, PDF 저장을 지원합니다.
