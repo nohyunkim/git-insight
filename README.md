@@ -1,7 +1,5 @@
 # Git Insight
 
-**운영 사이트:** [git-insight.pages.dev](https://git-insight.pages.dev/)
-
 <div align="center">
 
 <img src="https://capsule-render.vercel.app/api?type=waving&color=0:1f6feb,100:16c47f&height=220&section=header&text=Git%20Insight&desc=Read%20Public%20GitHub%20Activity%20Like%20a%20Story&descAlignY=62&fontSize=42&fontColor=ffffff&descSize=18&animation=fadeIn&fontAlignY=38" />
