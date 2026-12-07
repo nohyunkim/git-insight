@@ -29,7 +29,7 @@ import {
   TRANSIENT_AUTH_MESSAGES,
 } from './constants/appContent'
 import { buildResultUrl, delay, readCurrentRoute, readSharedState } from './utils/appRoute'
-import { createSearchRequestTracker } from './utils/searchRequest'
+import { createSearchRequestTracker, shouldRetryAnalysisRequest } from './utils/searchRequest'
 import './App.css'
 
 const AUTH_MESSAGE_AUTO_CLEAR_VALUES = new Set([
@@ -50,6 +50,7 @@ function App() {
   const [selectedDays, setSelectedDays] = useState(initialState.days)
   const [userData, setUserData] = useState(null)
   const [loading, setLoading] = useState(false)
+  const [isExtendedWait, setIsExtendedWait] = useState(false)
   const [feedbackLoading, setFeedbackLoading] = useState(false)
   const [error, setError] = useState('')
   const [policyModalKey, setPolicyModalKey] = useState('')
@@ -151,8 +152,14 @@ function App() {
   const performSearch = useCallback(async (targetUsername, targetDays) => {
     const requestId = latestRequestRef.current.start()
     setLoading(true)
+    setIsExtendedWait(false)
     setFeedbackLoading(false)
     setError('')
+    const waitTimer = window.setTimeout(() => {
+      if (latestRequestRef.current.isCurrent(requestId)) {
+        setIsExtendedWait(true)
+      }
+    }, 8000)
 
     try {
       let data
@@ -160,17 +167,14 @@ function App() {
       try {
         data = await fetchGitHubInsight(targetUsername, targetDays)
       } catch (firstError) {
-        const message = String(firstError?.message ?? '')
-        const shouldRetry =
-          message.includes('잠시') ||
-          message.includes('응답') ||
-          message.includes('다시 시도')
-
-        if (!shouldRetry) {
+        if (!shouldRetryAnalysisRequest(firstError)) {
           throw firstError
         }
 
-        await delay(900)
+        await delay(10000)
+        if (!latestRequestRef.current.isCurrent(requestId)) {
+          return
+        }
         data = await fetchGitHubInsight(targetUsername, targetDays)
       }
 
@@ -229,6 +233,7 @@ function App() {
         setError(requestError.message)
       }
     } finally {
+      window.clearTimeout(waitTimer)
       if (latestRequestRef.current.isCurrent(requestId)) {
         setLoading(false)
       }
@@ -654,7 +659,7 @@ function App() {
               <>
                 <section className="result-header-panel"><div><p className="empty-kicker">분석</p><h1>GitHub 활동 분석</h1><p>사용자와 조회 기간을 선택하세요.</p></div>{resultSearch}</section>
                 {error ? <p className="status-message error-message" role="alert">{error}</p> : null}
-                <div className="empty-state result-empty-state"><span className="empty-state-mark" aria-hidden="true">⌁</span><h2>{loading ? '공개 활동을 불러오는 중입니다' : '분석할 사용자를 검색해 주세요'}</h2><p>공개 프로필, 이벤트, 저장소 언어와 다음에 살펴볼 작업을 한곳에서 확인할 수 있습니다.</p></div>
+                <div className="empty-state result-empty-state" role={loading ? 'status' : undefined}><span className="empty-state-mark" aria-hidden="true">⌁</span><h2>{loading ? '공개 활동을 불러오는 중입니다' : '분석할 사용자를 검색해 주세요'}</h2><p>{loading && isExtendedWait ? '요청을 처리하는 데 시간이 더 걸리고 있습니다. 완료될 때까지 잠시 기다려 주세요.' : '공개 프로필, 이벤트, 저장소 언어와 다음에 살펴볼 작업을 한곳에서 확인할 수 있습니다.'}</p></div>
               </>
             )}
           </section>
