@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react'
 import { fetchGitHubComparison } from '../api/github'
+import { useDialogFocus } from '../utils/useDialogFocus'
 
-const WEEKDAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+const WEEKDAY_LABELS = ['일', '월', '화', '수', '목', '금', '토']
 
 function EditIcon() {
   return (
@@ -160,7 +161,7 @@ function isSameMonth(left, right) {
 }
 
 function formatMonthLabel(date) {
-  return new Intl.DateTimeFormat('en-US', {
+  return new Intl.DateTimeFormat('ko-KR', {
     month: 'long',
     year: 'numeric',
   }).format(date)
@@ -377,6 +378,7 @@ function MyPage({
       return
     }
 
+    setSelectedDateKey('')
     setCompareSourceItem(savedResult)
     setSelectedCompareTargetId(sourceCandidates[0].id)
     setComparisonError('')
@@ -391,6 +393,9 @@ function MyPage({
     setComparisonData(null)
     setComparingSourceId('')
   }
+
+  const dayDialogRef = useDialogFocus(isDaySheetOpen, () => setSelectedDateKey(''))
+  const compareDialogRef = useDialogFocus(isCompareDialogOpen, closeCompareDialog)
 
   const handleRunComparison = async () => {
     if (!compareSourceItem?.snapshot || !selectedCompareTarget?.snapshot) {
@@ -423,7 +428,7 @@ function MyPage({
     return (
       <section className="mypage-panel">
         <div className="mypage-empty">
-          <p className="mypage-kicker">My Page</p>
+          <p className="mypage-kicker">마이페이지</p>
           <h2>로그인하면 저장한 결과를 모아볼 수 있어요</h2>
           <p>
             Google 로그인으로 연결하면 결과 저장과 다시 보기 기능을 바로 사용할 수
@@ -445,6 +450,7 @@ function MyPage({
 
   return (
     <section className="mypage-panel">
+      <div className="mypage-page-heading"><div><p className="mypage-kicker">내 워크스페이스</p><h1>저장한 분석</h1><p>기록을 날짜별로 찾아보고 이전 결과와 비교할 수 있습니다.</p></div><div className="mypage-record-count"><strong>{items.length}</strong><span>저장 기록</span></div></div>
       <section className="mypage-profile-card">
         <div className="mypage-profile-head">
           {profile?.avatar_url ? (
@@ -465,7 +471,7 @@ function MyPage({
           )}
 
           <div className="mypage-profile-meta">
-            <p className="mypage-kicker">Profile</p>
+            <p className="mypage-kicker">내 프로필</p>
             <div className="mypage-profile-title-row">
               <h3>{profile?.nickname || '사용자'}</h3>
               <button
@@ -568,11 +574,23 @@ function MyPage({
       ) : null}
 
       {!loading && items.length > 0 ? (
+        <div className="mypage-main-grid">
+        <section className="mypage-recent" aria-labelledby="recent-records-title">
+          <div className="mypage-recent-header"><div><p className="mypage-kicker">최근 기록</p><h2 id="recent-records-title">저장된 분석</h2></div><span>{items.length}개</span></div>
+          <div className="mypage-recent-list">{items.slice(0, 6).map((item) => {
+            const summary = getSummary(item)
+            return <button key={item.id} type="button" className="mypage-recent-item" onClick={() => setSelectedDateKey(getSavedDateKey(item))}>
+              <span className="recent-item-main"><strong>@{item.github_username}</strong><small>{summary.days}일 기준 · {formatSavedDate(item.analysis_generated_at || item.created_at, false)}</small></span>
+              <span className="recent-item-arrow" aria-hidden="true">↗</span>
+            </button>
+          })}</div>
+          <p className="mypage-recent-help">기록을 선택하면 결과 열기·비교·삭제 메뉴가 표시됩니다.</p>
+        </section>
         <section className="mypage-calendar-shell">
           <div className="mypage-calendar-panel">
             <div className="mypage-calendar-header">
               <div>
-                <p className="mypage-kicker">Archive</p>
+                <p className="mypage-kicker">저장 달력</p>
                 <h3>{formatMonthLabel(resolvedMonth)}</h3>
                 <p>이달에 기록이 남은 날짜 {savedDayCountThisMonth}일</p>
               </div>
@@ -625,6 +643,7 @@ function MyPage({
                     }${day.items.length ? ' has-items' : ''}${
                       isSelected ? ' is-selected' : ''
                     }`}
+                    aria-label={`${day.dateKey}, 저장 기록 ${day.items.length}개`}
                     onClick={() => {
                       setSelectedDateKey(day.dateKey)
                       if (!isSameMonth(day.date, resolvedMonth)) {
@@ -658,6 +677,7 @@ function MyPage({
             </div>
           </div>
         </section>
+        </div>
       ) : null}
 
       {isDaySheetOpen ? (
@@ -675,6 +695,8 @@ function MyPage({
             role="dialog"
             aria-modal="true"
             aria-label="저장 기록 상세"
+            ref={dayDialogRef}
+            tabIndex={-1}
           >
             <div className="mypage-day-sheet-topbar">
               <button
@@ -688,14 +710,14 @@ function MyPage({
               <span className="mypage-day-badge">
                 {monthKeysWithItems.has(selectedDateKey.slice(0, 7)) &&
                 selectedDateItems.length
-                  ? 'Saved'
-                  : 'Empty'}
+                  ? '기록 있음'
+                  : '기록 없음'}
               </span>
             </div>
 
             <div className="mypage-day-header mypage-day-header-sheet">
               <div>
-                <p className="mypage-kicker">Selected Date</p>
+                <p className="mypage-kicker">선택한 날짜</p>
                 <h3>{selectedDateKey}</h3>
                 <p>
                   {selectedDateItems.length
@@ -789,6 +811,8 @@ function MyPage({
             role="dialog"
             aria-modal="true"
             aria-label="저장 기록 비교"
+            ref={compareDialogRef}
+            tabIndex={-1}
           >
             <div className="mypage-day-sheet-topbar">
               <button
@@ -799,11 +823,11 @@ function MyPage({
                 <BackIcon />
                 <span>비교 창 닫기</span>
               </button>
-              <span className="mypage-day-badge">Compare</span>
+              <span className="mypage-day-badge">비교</span>
             </div>
 
             <div className="mypage-compare-header">
-              <p className="mypage-kicker">Compare Saved Results</p>
+              <p className="mypage-kicker">저장 기록 비교</p>
               <h3>
                 @{compareSourceItem?.github_username} {getSavedResultWindowDays(compareSourceItem)}일 기록 비교
               </h3>
@@ -866,6 +890,10 @@ function MyPage({
 
             {comparisonData ? (
               <section className="comparison-card comparison-card-inline">
+                <div className="comparison-metrics" aria-label="선택한 기록의 Push 이벤트 비교">
+                  <div><span>이전 기록의 Push</span><strong>{getSummary(selectedCompareTarget).pushes}</strong></div>
+                  <div><span>현재 기록의 Push</span><strong>{getSummary(compareSourceItem).pushes}</strong></div>
+                </div>
                 <div className="insight-heading">
                   <p className="insight-label">비교 피드백</p>
                   <span className="insight-status">

@@ -11,7 +11,18 @@ import {
   YAxis,
 } from 'recharts'
 
-const CHART_COLORS = ['#ffb86c', '#78dce8', '#a9dc76', '#ff6188', '#ab9df2']
+const CHART_COLORS = ['#0f9488', '#376f70', '#e4a14d', '#8d9da0', '#c8d2d1']
+
+function formatEventTick(name) {
+  const labels = {
+    PushEvent: 'Push',
+    PullRequestEvent: 'PR',
+    IssuesEvent: 'Issue',
+    CreateEvent: 'Create',
+    WatchEvent: 'Watch',
+  }
+  return labels[name] ?? String(name).replace(/Event$/, '').slice(0, 8)
+}
 
 function ChartTooltip({ active, payload }) {
   if (!active || !payload?.length) {
@@ -30,20 +41,21 @@ function ChartTooltip({ active, payload }) {
 
 function LanguageChart({ languages }) {
   if (!languages.length) {
-    return <p className="muted">표시할 언어 데이터가 아직 없습니다.</p>
+    return <div className="chart-empty-state"><strong>언어 데이터 없음</strong><p>공개 저장소에서 확인 가능한 대표 언어가 없습니다.</p></div>
   }
 
   return (
     <div className="chart-frame">
-      <ResponsiveContainer width="100%" height={260}>
+      <div className="language-chart-plot"><ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
         <PieChart>
           <Pie
             data={languages}
             dataKey="value"
             nameKey="name"
             innerRadius={58}
-            outerRadius={86}
-            paddingAngle={4}
+            outerRadius={82}
+            paddingAngle={3}
+            isAnimationActive={false}
           >
             {languages.map((entry, index) => (
               <Cell
@@ -54,7 +66,7 @@ function LanguageChart({ languages }) {
           </Pie>
           <Tooltip content={<ChartTooltip />} />
         </PieChart>
-      </ResponsiveContainer>
+      </ResponsiveContainer></div>
 
       <ul className="legend-list">
         {languages.map((entry, index) => (
@@ -74,31 +86,33 @@ function LanguageChart({ languages }) {
 
 function ActivityChart({ events }) {
   if (!events.length) {
-    return <p className="muted">표시할 활동 이벤트가 아직 없습니다.</p>
+    return <div className="chart-empty-state"><strong>공개 이벤트 없음</strong><p>조회 가능한 기간에 표시할 활동 이벤트가 없습니다.</p></div>
   }
 
   return (
     <div className="chart-frame chart-frame-activity">
-      <ResponsiveContainer width="100%" height={360}>
-        <BarChart data={events} margin={{ top: 42, right: 8, left: -18, bottom: 34 }}>
-          <CartesianGrid stroke="rgba(148, 163, 184, 0.12)" vertical={false} />
+      <ResponsiveContainer width="100%" height={260}>
+        <BarChart data={events} margin={{ top: 20, right: 8, left: -20, bottom: 8 }}>
+          <CartesianGrid stroke="#e2e8f0" vertical={false} />
           <XAxis
             dataKey="name"
+            interval={0}
+            tickFormatter={formatEventTick}
             tickLine={false}
             axisLine={false}
-            tick={{ fill: '#9fb0c9', fontSize: 12 }}
+            tick={{ fill: '#64748b', fontSize: 11 }}
           />
           <YAxis
             tickLine={false}
             axisLine={false}
             allowDecimals={false}
-            tick={{ fill: '#9fb0c9', fontSize: 12 }}
+            tick={{ fill: '#64748b', fontSize: 11 }}
           />
           <Tooltip
             content={<ChartTooltip />}
-            cursor={{ fill: 'rgba(255, 184, 108, 0.12)' }}
+            cursor={{ fill: 'rgba(15, 148, 136, 0.07)' }}
           />
-          <Bar dataKey="value" radius={[12, 12, 0, 0]} fill="#ffb86c" />
+          <Bar dataKey="value" radius={[4, 4, 0, 0]} fill="#0f9488" maxBarSize={66} isAnimationActive={false} />
         </BarChart>
       </ResponsiveContainer>
     </div>

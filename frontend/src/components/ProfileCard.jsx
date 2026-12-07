@@ -180,10 +180,13 @@ function fallbackCopyText(text) {
 
 async function exportCardAsPng(node, username, summary) {
   const { toPng } = await import('html-to-image')
+  const exportHeight = node.scrollHeight - (node.querySelector('[data-export-exclude]')?.offsetHeight ?? 0)
   const dataUrl = await toPng(node, {
     cacheBust: true,
     pixelRatio: 2,
-    backgroundColor: '#1e243a',
+    height: exportHeight,
+    backgroundColor: '#ffffff',
+    filter: (element) => !element?.dataset?.exportExclude,
   })
 
   const link = document.createElement('a')
@@ -197,10 +200,13 @@ async function exportCardAsPdf(node, username, summary) {
     import('html-to-image'),
     import('jspdf'),
   ])
+  const exportHeight = node.scrollHeight - (node.querySelector('[data-export-exclude]')?.offsetHeight ?? 0)
   const dataUrl = await toPng(node, {
     cacheBust: true,
     pixelRatio: 2,
-    backgroundColor: '#1e243a',
+    height: exportHeight,
+    backgroundColor: '#ffffff',
+    filter: (element) => !element?.dataset?.exportExclude,
   })
 
   const image = new Image()
@@ -255,6 +261,7 @@ function BookmarkIcon() {
 
 function ProfileCard({
   userData,
+  toolbar,
   feedbackLoading = false,
   onSaveResult,
   saveLoading = false,
@@ -499,6 +506,7 @@ function ProfileCard({
   return (
     <div className="profile-card-wrap">
       <article ref={exportTargetRef} className="profile-card">
+        <div className="result-page-heading"><div><p className="profile-kicker">개발 활동 분석</p><h1>분석 개요</h1></div><span className="result-heading-window">{summaryLabel} 공개 데이터</span></div>
         <div className="profile-top">
           <div className="profile-header">
             <img
@@ -520,61 +528,29 @@ function ProfileCard({
           </div>
 
           <div className="profile-sidecard">
-            <span className="sidecard-label">현재 활동 온도</span>
-            <strong>{summary.total_events_30d > 0 ? '활동 중' : '준비 중'}</strong>
-            <p>{summaryLabel} 공개 이벤트와 분석 당시 공개 저장소 언어를 기준으로 요약했습니다.</p>
+            <span className="sidecard-label">선택한 기간</span>
+            <strong>{summary.window_days}일</strong>
+            <p>이벤트의 실제 관측 범위는 아래 안내를 확인하세요.</p>
           </div>
         </div>
+        {toolbar ? <div className="result-inline-toolbar" data-export-exclude="true"><span className="toolbar-label">분석 대상 변경</span>{toolbar}</div> : null}
 
-        {coverageNote ? <p className="profile-note">{coverageNote}</p> : null}
-
-        <section className="insight-card">
-          <div className="insight-heading">
-            <p className="insight-label">핵심 인사이트</p>
-            <span className="insight-status">{feedbackBadge}</span>
-          </div>
-          <h3>{feedback?.headline ?? '활동 데이터를 바탕으로 요약을 준비하고 있습니다.'}</h3>
-          <p>{strengthText}</p>
-          <p>{improvementText}</p>
-          <p>{nextStepText}</p>
-        </section>
-
+        <div className="result-section-heading"><div><p className="section-eyebrow">활동 지표</p><h3>핵심 숫자</h3></div><p>공개 프로필과 조회 가능한 이벤트 기준</p></div>
         <div className="metric-grid">
-          <div className="metric-card">
-            <span className="metric-label">{summaryLabel} Push 이벤트</span>
-            <strong>{stats.recent_push_events}</strong>
-          </div>
-
-          <div className="metric-card">
-            <span className="metric-label">전체 공개 레포</span>
-            <strong>{repositoryCount}</strong>
-          </div>
-
-          <div className="metric-card accent-card">
+          <div className="metric-card metric-card-primary">
             <span className="metric-label">{summaryLabel} 이벤트</span>
             <strong>{summary.total_events_30d}</strong>
           </div>
-
-          <div className="metric-card accent-card">
-            <span className="metric-label">{summaryLabel} Push</span>
-            <strong>{summary.push_events_30d}</strong>
-          </div>
-
-          <div className="metric-card accent-card">
+          <div className="metric-card metric-card-primary">
             <span className="metric-label">{summaryLabel} 활동 일수</span>
             <strong>{summary.active_days_30d}</strong>
           </div>
+          <div className="metric-card"><span className="metric-label">전체 공개 레포</span><strong>{repositoryCount}</strong></div>
+          <div className="metric-card"><span className="metric-label">{summaryLabel} Push</span><strong>{summary.push_events_30d}</strong></div>
         </div>
 
+        <div className="result-section-heading"><div><p className="section-eyebrow">활동 구성</p><h3>이벤트와 사용 언어</h3></div><p>이벤트는 공개 활동, 언어는 공개 저장소 기준입니다.</p></div>
         <div className="detail-grid">
-          <section className="detail-card">
-            <div className="section-heading">
-              <h3>언어 분포</h3>
-              <p>레포지토리 기준 상위 언어</p>
-            </div>
-            <LanguageChart languages={languageChartData} />
-          </section>
-
           <section className="detail-card detail-card-activity">
             <div className="section-heading">
               <h3>{summaryLabel} 이벤트</h3>
@@ -582,7 +558,21 @@ function ProfileCard({
             </div>
             <ActivityChart events={eventChartData} />
           </section>
+          <section className="detail-card detail-card-language">
+            <div className="section-heading">
+              <h3>언어 분포</h3>
+              <p>공개 저장소 기준 상위 언어</p>
+            </div>
+            <LanguageChart languages={languageChartData} />
+          </section>
         </div>
+
+        <section className="insight-card">
+          <div className="insight-heading"><p className="insight-label">활동 인사이트</p><span className="insight-status">{feedbackBadge}</span></div>
+          <h3>{feedback?.headline ?? '활동 데이터를 바탕으로 요약을 준비하고 있습니다.'}</h3>
+          <div className="insight-points"><div><span>강점</span><p>{strengthText}</p></div><div><span>보완할 점</span><p>{improvementText}</p></div><div><span>다음 작업</span><p>{nextStepText}</p></div></div>
+        </section>
+        {coverageNote ? <p className="profile-note">{coverageNote}</p> : null}
       </article>
 
       <section className="result-editorial" aria-labelledby="result-editorial-title">
@@ -597,10 +587,10 @@ function ProfileCard({
 
         <div className="result-editorial-grid">
           {interpretationNotes.map((item) => (
-            <article key={item.title} className="result-editorial-card">
-              <h4>{item.title}</h4>
+            <details key={item.title} className="result-editorial-card">
+              <summary>{item.title}</summary>
               <p>{item.body}</p>
-            </article>
+            </details>
           ))}
         </div>
       </section>
