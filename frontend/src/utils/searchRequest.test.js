@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { createSearchRequestTracker } from './searchRequest.js'
+import { createSearchRequestTracker, shouldRetryAnalysisRequest } from './searchRequest.js'
 
 function deferred() {
   let resolve
@@ -87,4 +87,20 @@ test('latest failure owns the error even if an older retry succeeds later', asyn
   oldRetry.resolve('stale retry')
   await retryingSearch
   assert.deepEqual(state, { result: null, error: 'latest failure', loading: false })
+})
+
+test('only a completed HTTP 503 response can trigger one analysis retry', () => {
+  assert.equal(shouldRetryAnalysisRequest({ kind: 'http', status: 503 }), true)
+  for (const error of [
+    { kind: 'timeout', status: null },
+    { kind: 'network', status: null },
+    { kind: 'http', status: 401 },
+    { kind: 'http', status: 403 },
+    { kind: 'http', status: 429 },
+    { kind: 'http', status: 500 },
+    { kind: 'http', status: 502 },
+    { kind: 'http', status: 504 },
+  ]) {
+    assert.equal(shouldRetryAnalysisRequest(error), false)
+  }
 })

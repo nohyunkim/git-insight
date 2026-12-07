@@ -11,3 +11,7 @@ export function createSearchRequestTracker() {
     },
   }
 }
+
+export function shouldRetryAnalysisRequest(error) {
+  return error?.kind === 'http' && error?.status === 503
+}
